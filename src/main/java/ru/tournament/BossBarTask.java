@@ -32,10 +32,15 @@ public class BossBarTask extends BukkitRunnable {
         if (bar != null) bar.addPlayer(p);
     }
 
+    /** Убирает боссбар с экранов всех игроков */
+    public void removeAll() {
+        if (bar != null) bar.removeAll();
+    }
+
     @Override
     public void run() {
         if (secondsLeft <= 0 || manager.getPhase() != Phase.RECRUITING) {
-            bar.removeAll();
+            removeAll();
             cancel();
             if (manager.getPhase() == Phase.RECRUITING) {
                 manager.onRecruitEnd();
