@@ -32,6 +32,13 @@ public class FightListener implements Listener {
                 () -> {
                     victim.spigot().respawn();
                     victim.teleport(manager.getArena().getLoserRoom());
+                    victim.getInventory().clear();
+                    victim.getInventory().setHelmet(null);
+                    victim.getInventory().setChestplate(null);
+                    victim.getInventory().setLeggings(null);
+                    victim.getInventory().setBoots(null);
+                    victim.getInventory().setItemInOffHand(null);
+                    victim.getInventory().setItemInMainHand(null);
                 }, 1L);
     }
 
@@ -46,7 +53,6 @@ public class FightListener implements Listener {
         }
     }
 
-    /** Возвращаем боссбар при перезаходе во время набора */
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
         if (manager.getPhase() == Phase.RECRUITING && manager.getBossBarTask() != null) {
