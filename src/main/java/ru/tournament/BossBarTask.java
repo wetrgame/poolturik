@@ -28,6 +28,10 @@ public class BossBarTask extends BukkitRunnable {
         return String.format("%02d:%02d", sec / 60, sec % 60);
     }
 
+    public void addPlayer(Player p) {
+        if (bar != null) bar.addPlayer(p);
+    }
+
     @Override
     public void run() {
         if (secondsLeft <= 0 || manager.getPhase() != Phase.RECRUITING) {
