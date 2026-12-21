@@ -17,19 +17,22 @@ public class TournamentCommand implements CommandExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
-            sender.sendMessage(ChatColor.RED + "Использование: /tur <start|stop|join|spec|leave>");
+            sender.sendMessage(ChatColor.RED + "Использование: /tur <start|stop|now|join|spec|leave>");
             return true;
         }
 
         String sub = args[0].toLowerCase();
 
-        if (sub.equals("start") || sub.equals("stop")) {
+        if (sub.equals("start") || sub.equals("stop") || sub.equals("now")) {
             if (!(sender instanceof Player p) || !p.hasPermission("tournament.admin")) {
                 sender.sendMessage(ChatColor.RED + "У тебя нет прав для этой команды.");
                 return true;
             }
-            if (sub.equals("start")) manager.start(p);
-            else manager.stop(p);
+            switch (sub) {
+                case "start" -> manager.start(p);
+                case "stop" -> manager.stop(p);
+                case "now" -> manager.now(p);
+            }
             return true;
         }
 
@@ -42,7 +45,7 @@ public class TournamentCommand implements CommandExecutor {
             case "join" -> manager.join(p);
             case "spec" -> manager.spec(p);
             case "leave" -> manager.leave(p);
-            default -> p.sendMessage(ChatColor.RED + "Использование: /tur <start|stop|join|spec|leave>");
+            default -> p.sendMessage(ChatColor.RED + "Использование: /tur <start|stop|now|join|spec|leave>");
         }
         return true;
     }
