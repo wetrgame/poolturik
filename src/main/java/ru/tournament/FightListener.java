@@ -5,6 +5,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 public class FightListener implements Listener {
@@ -42,6 +43,14 @@ public class FightListener implements Listener {
             manager.handleFightEnd(p.getUniqueId(), false);
         } else {
             manager.leave(p);
+        }
+    }
+
+    /** Возвращаем боссбар при перезаходе во время набора */
+    @EventHandler
+    public void onJoin(PlayerJoinEvent e) {
+        if (manager.getPhase() == Phase.RECRUITING && manager.getBossBarTask() != null) {
+            manager.getBossBarTask().addPlayer(e.getPlayer());
         }
     }
 }
