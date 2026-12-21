@@ -1,0 +1,47 @@
+package ru.tournament;
+
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+
+public class FightListener implements Listener {
+
+    private final TournamentManager manager;
+
+    public FightListener(TournamentManager manager) {
+        this.manager = manager;
+    }
+
+    @EventHandler
+    public void onDeath(PlayerDeathEvent e) {
+        Player victim = e.getEntity();
+        if (!manager.isInTournament(victim)) return;
+        if (manager.getState(victim) != PlayerState.FIGHTING) return;
+
+        e.setDeathMessage(null);
+        e.setKeepInventory(true);
+
+        manager.handleFightEnd(victim.getUniqueId(), true);
+
+        Bukkit.getScheduler().runTaskLater(
+                Bukkit.getPluginManager().getPlugin("TournamentPlugin"),
+                () -> {
+                    victim.spigot().respawn();
+                    victim.teleport(manager.getArena().getLoserRoom());
+                }, 1L);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        Player p = e.getPlayer();
+        if (!manager.isInTournament(p)) return;
+        if (manager.getState(p) == PlayerState.FIGHTING) {
+            manager.handleFightEnd(p.getUniqueId(), false);
+        } else {
+            manager.leave(p);
+        }
+    }
+}
