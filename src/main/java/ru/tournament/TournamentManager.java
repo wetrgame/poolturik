@@ -55,6 +55,26 @@ public class TournamentManager {
         return msg(key);
     }
 
+    // ---------- Проверки при входе ----------
+    private boolean checkCanEnter(Player p) {
+        if (p.isFlying() || p.getAllowFlight()) {
+            p.sendMessage(msg("cannot-join-fly"));
+            return false;
+        }
+        // God-режим: у Paper нет прямого API, проверяем через отсутствие урона невозможно,
+        // но многие плагины (Essentials) используют метаданные "god".
+        // Универсальная проверка: если у игрока есть эффект сопротивления или метаданные god.
+        if (p.hasMetadata("god") && !p.getMetadata("god").isEmpty()) {
+            p.sendMessage(msg("cannot-join-god"));
+            return false;
+        }
+        if (p.getGameMode() != GameMode.SURVIVAL) {
+            p.sendMessage(msg("cannot-join-gm"));
+            return false;
+        }
+        return true;
+    }
+
     public void start(Player admin) {
         if (phase != Phase.IDLE) {
             admin.sendMessage(msg("tournament-already-running"));
@@ -85,6 +105,20 @@ public class TournamentManager {
         resetAll();
     }
 
+    /** Досрочно завершить набор и начать бои */
+    public void now(Player admin) {
+        if (phase != Phase.RECRUITING) {
+            admin.sendMessage(msg("tournament-not-recruiting"));
+            return;
+        }
+        if (bossBarTask != null) {
+            bossBarTask.cancel();
+            bossBarTask = null;
+        }
+        Bukkit.broadcastMessage(msg("tournament-now"));
+        onRecruitEnd();
+    }
+
     public void join(Player p) {
         if (phase != Phase.RECRUITING) {
             p.sendMessage(msg("tournament-not-recruiting"));
@@ -102,6 +136,8 @@ public class TournamentManager {
             p.sendMessage(msg("effects-not-empty"));
             return;
         }
+        if (!checkCanEnter(p)) return;
+
         states.put(p.getUniqueId(), PlayerState.QUEUED);
         queue.add(p.getUniqueId());
         allParticipants.add(p.getUniqueId());
@@ -129,6 +165,8 @@ public class TournamentManager {
             p.sendMessage(msg("effects-not-empty"));
             return;
         }
+        if (!checkCanEnter(p)) return;
+
         states.put(p.getUniqueId(), PlayerState.SPECTATOR);
         spectators.add(p.getUniqueId());
 
@@ -149,7 +187,8 @@ public class TournamentManager {
         spectators.remove(p.getUniqueId());
         allParticipants.remove(p.getUniqueId());
 
-        p.teleport(arena.getLobby());
+        // Телепорт на спавн основного мира
+        p.teleport(Bukkit.getWorlds().get(0).getSpawnLocation());
         p.setGameMode(GameMode.SURVIVAL);
         p.getInventory().clear();
         p.sendMessage(msg("left-tournament"));
@@ -194,6 +233,8 @@ public class TournamentManager {
         giveKit(p2);
         p1.setGameMode(GameMode.SURVIVAL);
         p2.setGameMode(GameMode.SURVIVAL);
+        p1.setAllowFlight(false);
+        p2.setAllowFlight(false);
 
         Bukkit.broadcastMessage(msg("fight-started",
                 "%p1%", p1.getName(), "%p2%", p2.getName()));
