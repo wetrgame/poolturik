@@ -55,15 +55,11 @@ public class TournamentManager {
         return msg(key);
     }
 
-    // ---------- Проверки при входе ----------
     private boolean checkCanEnter(Player p) {
         if (p.isFlying() || p.getAllowFlight()) {
             p.sendMessage(msg("cannot-join-fly"));
             return false;
         }
-        // God-режим: у Paper нет прямого API, проверяем через отсутствие урона невозможно,
-        // но многие плагины (Essentials) используют метаданные "god".
-        // Универсальная проверка: если у игрока есть эффект сопротивления или метаданные god.
         if (p.hasMetadata("god") && !p.getMetadata("god").isEmpty()) {
             p.sendMessage(msg("cannot-join-god"));
             return false;
@@ -80,6 +76,12 @@ public class TournamentManager {
             admin.sendMessage(msg("tournament-already-running"));
             return;
         }
+        if (bossBarTask != null) {
+            bossBarTask.removeAll();
+            bossBarTask.cancel();
+            bossBarTask = null;
+        }
+
         phase = Phase.RECRUITING;
         states.clear();
         queue.clear();
@@ -97,6 +99,7 @@ public class TournamentManager {
             return;
         }
         if (bossBarTask != null) {
+            bossBarTask.removeAll();
             bossBarTask.cancel();
             bossBarTask = null;
         }
@@ -105,13 +108,13 @@ public class TournamentManager {
         resetAll();
     }
 
-    /** Досрочно завершить набор и начать бои */
     public void now(Player admin) {
         if (phase != Phase.RECRUITING) {
             admin.sendMessage(msg("tournament-not-recruiting"));
             return;
         }
         if (bossBarTask != null) {
+            bossBarTask.removeAll();
             bossBarTask.cancel();
             bossBarTask = null;
         }
@@ -187,7 +190,6 @@ public class TournamentManager {
         spectators.remove(p.getUniqueId());
         allParticipants.remove(p.getUniqueId());
 
-        // Телепорт на спавн основного мира
         p.teleport(Bukkit.getWorlds().get(0).getSpawnLocation());
         p.setGameMode(GameMode.SURVIVAL);
         p.getInventory().clear();
