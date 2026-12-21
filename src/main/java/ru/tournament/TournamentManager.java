@@ -3,6 +3,7 @@ package ru.tournament;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -17,6 +18,7 @@ public class TournamentManager {
 
     private Phase phase = Phase.IDLE;
     private final Map<UUID, PlayerState> states = new HashMap<>();
+    private final Map<UUID, Location> entryLocations = new HashMap<>();
     private final List<UUID> queue = new ArrayList<>();
     private final List<UUID> spectators = new ArrayList<>();
     private final Set<UUID> allParticipants = new HashSet<>();
@@ -84,6 +86,7 @@ public class TournamentManager {
 
         phase = Phase.RECRUITING;
         states.clear();
+        entryLocations.clear();
         queue.clear();
         spectators.clear();
         allParticipants.clear();
@@ -141,6 +144,9 @@ public class TournamentManager {
         }
         if (!checkCanEnter(p)) return;
 
+        // Запоминаем точку, откуда игрок пришёл
+        entryLocations.put(p.getUniqueId(), p.getLocation().clone());
+
         states.put(p.getUniqueId(), PlayerState.QUEUED);
         queue.add(p.getUniqueId());
         allParticipants.add(p.getUniqueId());
@@ -170,6 +176,8 @@ public class TournamentManager {
         }
         if (!checkCanEnter(p)) return;
 
+        entryLocations.put(p.getUniqueId(), p.getLocation().clone());
+
         states.put(p.getUniqueId(), PlayerState.SPECTATOR);
         spectators.add(p.getUniqueId());
 
@@ -185,12 +193,13 @@ public class TournamentManager {
         if (st == PlayerState.FIGHTING) {
             handleFightEnd(p.getUniqueId(), false);
         }
-        states.remove(p.getUniqueId());
-        queue.remove(p.getUniqueId());
-        spectators.remove(p.getUniqueId());
-        allParticipants.remove(p.getUniqueId());
+        UUID id = p.getUniqueId();
+        states.remove(id);
+        queue.remove(id);
+        spectators.remove(id);
+        allParticipants.remove(id);
 
-        p.teleport(Bukkit.getWorlds().get(0).getSpawnLocation());
+        teleportBack(p, id);
         p.setGameMode(GameMode.SURVIVAL);
         p.getInventory().clear();
         p.sendMessage(msg("left-tournament"));
@@ -273,12 +282,13 @@ public class TournamentManager {
         for (UUID id : new ArrayList<>(allParticipants)) {
             Player p = Bukkit.getPlayer(id);
             if (p != null) {
-                p.teleport(arena.getLobby());
+                teleportBack(p, id);
                 p.setGameMode(GameMode.SURVIVAL);
                 p.getInventory().clear();
             }
         }
         states.clear();
+        entryLocations.clear();
         queue.clear();
         spectators.clear();
         allParticipants.clear();
@@ -289,15 +299,26 @@ public class TournamentManager {
         for (UUID id : new ArrayList<>(allParticipants)) {
             Player p = Bukkit.getPlayer(id);
             if (p != null) {
-                p.teleport(arena.getLobby());
+                teleportBack(p, id);
                 p.setGameMode(GameMode.SURVIVAL);
                 p.getInventory().clear();
             }
         }
         states.clear();
+        entryLocations.clear();
         queue.clear();
         spectators.clear();
         allParticipants.clear();
+    }
+
+    /** Телепортирует игрока обратно в точку входа, либо в fallback-лобби */
+    private void teleportBack(Player p, UUID id) {
+        Location loc = entryLocations.get(id);
+        if (loc != null) {
+            p.teleport(loc);
+        } else {
+            p.teleport(arena.getLobby());
+        }
     }
 
     private void giveKit(Player p) {
