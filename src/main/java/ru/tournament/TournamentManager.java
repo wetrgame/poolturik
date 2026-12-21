@@ -11,6 +11,9 @@ import org.bukkit.potion.PotionEffect;
 import java.util.*;
 
 public class TournamentManager {
+public BossBarTask getBossBarTask() {
+    return bossBarTask;
+        
 
     private final TournamentPlugin plugin;
     private final ArenaManager arena;
