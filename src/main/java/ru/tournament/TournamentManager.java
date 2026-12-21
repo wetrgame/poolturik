@@ -144,7 +144,6 @@ public class TournamentManager {
         }
         if (!checkCanEnter(p)) return;
 
-        // Запоминаем точку, откуда игрок пришёл
         entryLocations.put(p.getUniqueId(), p.getLocation().clone());
 
         states.put(p.getUniqueId(), PlayerState.QUEUED);
@@ -201,7 +200,7 @@ public class TournamentManager {
 
         teleportBack(p, id);
         p.setGameMode(GameMode.SURVIVAL);
-        p.getInventory().clear();
+        clearInventory(p);
         p.sendMessage(msg("left-tournament"));
     }
 
@@ -258,11 +257,13 @@ public class TournamentManager {
 
         if (loser != null) {
             states.put(loserId, PlayerState.LOSER);
+            clearInventory(loser);
             loser.teleport(arena.getLoserRoom());
             loser.setGameMode(GameMode.SURVIVAL);
         }
         if (winner != null) {
             states.put(winnerId, PlayerState.WINNER);
+            clearInventory(winner);
             winner.teleport(arena.getWinnerRoom());
             winner.setGameMode(GameMode.SURVIVAL);
             Bukkit.broadcastMessage(msg("duel-winner", "%player%", winner.getName()));
@@ -284,7 +285,7 @@ public class TournamentManager {
             if (p != null) {
                 teleportBack(p, id);
                 p.setGameMode(GameMode.SURVIVAL);
-                p.getInventory().clear();
+                clearInventory(p);
             }
         }
         states.clear();
@@ -301,7 +302,7 @@ public class TournamentManager {
             if (p != null) {
                 teleportBack(p, id);
                 p.setGameMode(GameMode.SURVIVAL);
-                p.getInventory().clear();
+                clearInventory(p);
             }
         }
         states.clear();
@@ -311,7 +312,6 @@ public class TournamentManager {
         allParticipants.clear();
     }
 
-    /** Телепортирует игрока обратно в точку входа, либо в fallback-лобби */
     private void teleportBack(Player p, UUID id) {
         Location loc = entryLocations.get(id);
         if (loc != null) {
@@ -319,6 +319,16 @@ public class TournamentManager {
         } else {
             p.teleport(arena.getLobby());
         }
+    }
+
+    private void clearInventory(Player p) {
+        p.getInventory().clear();
+        p.getInventory().setHelmet(null);
+        p.getInventory().setChestplate(null);
+        p.getInventory().setLeggings(null);
+        p.getInventory().setBoots(null);
+        p.getInventory().setItemInOffHand(null);
+        p.getInventory().setItemInMainHand(null);
     }
 
     private void giveKit(Player p) {
