@@ -11,9 +11,6 @@ import org.bukkit.potion.PotionEffect;
 import java.util.*;
 
 public class TournamentManager {
-public BossBarTask getBossBarTask() {
-    return bossBarTask;
-        
 
     private final TournamentPlugin plugin;
     private final ArenaManager arena;
@@ -38,12 +35,14 @@ public BossBarTask getBossBarTask() {
     public PlayerState getState(Player p) { return states.get(p.getUniqueId()); }
     public ArenaManager getArena() { return arena; }
     public int getRecruitSeconds() { return recruitSeconds; }
+    public BossBarTask getBossBarTask() { return bossBarTask; }
 
     private String msg(String key) {
         return ChatColor.translateAlternateColorCodes('&',
                 plugin.getConfig().getString("messages.prefix", "") +
                 plugin.getConfig().getString("messages." + key, key));
     }
+
     private String msg(String key, String... repl) {
         String s = msg(key);
         for (int i = 0; i < repl.length; i += 2) {
