@@ -1,0 +1,18 @@
+name: TournamentPlugin
+version: 1.0.0
+main: ru.tournament.TournamentPlugin
+api-version: '1.21'
+author: You
+commands:
+  tur:
+    description: Управление турниром
+    usage: /tur <start|stop|join|spec|leave>
+permissions:
+  tournament.admin:
+    default: op
+  tournament.join:
+    default: true
+  tournament.spec:
+    default: true
+  tournament.leave:
+    default: true
