@@ -15,6 +15,7 @@ public class TournamentManager {
 
     private final TournamentPlugin plugin;
     private final ArenaManager arena;
+    private final SavedStateStorage storage;
 
     private Phase phase = Phase.IDLE;
     private final Map<UUID, PlayerState> states = new HashMap<>();
@@ -29,6 +30,7 @@ public class TournamentManager {
     public TournamentManager(TournamentPlugin plugin, ArenaManager arena) {
         this.plugin = plugin;
         this.arena = arena;
+        this.storage = new SavedStateStorage(plugin);
         this.recruitSeconds = plugin.getConfig().getInt("recruit-time-seconds", 600);
     }
 
@@ -71,6 +73,28 @@ public class TournamentManager {
             return false;
         }
         return true;
+    }
+
+    private void savePlayerState(Player p) {
+        UUID id = p.getUniqueId();
+        storage.save(id, p.getInventory().getContents().clone(),
+                new ArrayList<>(p.getActivePotionEffects()));
+    }
+
+    public void restorePlayerState(Player p) {
+        UUID id = p.getUniqueId();
+        SavedStateStorage.SavedData data = storage.load(id);
+        if (data == null) return;
+
+        clearInventory(p);
+        for (PotionEffect eff : new ArrayList<>(p.getActivePotionEffects())) {
+            p.removePotionEffect(eff.getType());
+        }
+        p.getInventory().setContents(data.contents);
+        for (PotionEffect eff : data.effects) {
+            p.addPotionEffect(eff);
+        }
+        storage.delete(id);
     }
 
     public void start(Player admin) {
@@ -134,25 +158,22 @@ public class TournamentManager {
             p.sendMessage(msg("already-in-tournament"));
             return;
         }
-        if (!p.getInventory().isEmpty()) {
-            p.sendMessage(msg("inventory-not-empty"));
-            return;
-        }
-        if (!p.getActivePotionEffects().isEmpty()) {
-            p.sendMessage(msg("effects-not-empty"));
-            return;
-        }
         if (!checkCanEnter(p)) return;
 
-        entryLocations.put(p.getUniqueId(), p.getLocation().clone());
+        UUID id = p.getUniqueId();
+        entryLocations.put(id, p.getLocation().clone());
+        savePlayerState(p);
 
-        states.put(p.getUniqueId(), PlayerState.QUEUED);
-        queue.add(p.getUniqueId());
-        allParticipants.add(p.getUniqueId());
+        states.put(id, PlayerState.QUEUED);
+        queue.add(id);
+        allParticipants.add(id);
 
         p.teleport(arena.getWaitingPlatform());
         p.setGameMode(GameMode.SURVIVAL);
-        p.getInventory().clear();
+        clearInventory(p);
+        for (PotionEffect eff : new ArrayList<>(p.getActivePotionEffects())) {
+            p.removePotionEffect(eff.getType());
+        }
         p.sendMessage(msg("joined-tournament"));
     }
 
@@ -165,24 +186,22 @@ public class TournamentManager {
             p.sendMessage(msg("already-in-tournament"));
             return;
         }
-        if (!p.getInventory().isEmpty()) {
-            p.sendMessage(msg("inventory-not-empty"));
-            return;
-        }
-        if (!p.getActivePotionEffects().isEmpty()) {
-            p.sendMessage(msg("effects-not-empty"));
-            return;
-        }
         if (!checkCanEnter(p)) return;
 
-        entryLocations.put(p.getUniqueId(), p.getLocation().clone());
+        UUID id = p.getUniqueId();
+        entryLocations.put(id, p.getLocation().clone());
+        savePlayerState(p);
 
-        states.put(p.getUniqueId(), PlayerState.SPECTATOR);
-        spectators.add(p.getUniqueId());
+        states.put(id, PlayerState.SPECTATOR);
+        spectators.add(id);
+        allParticipants.add(id);
 
         p.teleport(arena.getWaitingPlatform());
         p.setGameMode(GameMode.SURVIVAL);
-        p.getInventory().clear();
+        clearInventory(p);
+        for (PotionEffect eff : new ArrayList<>(p.getActivePotionEffects())) {
+            p.removePotionEffect(eff.getType());
+        }
         p.sendMessage(msg("joined-spectator"));
     }
 
@@ -200,7 +219,7 @@ public class TournamentManager {
 
         teleportBack(p, id);
         p.setGameMode(GameMode.SURVIVAL);
-        clearInventory(p);
+        restorePlayerState(p);
         p.sendMessage(msg("left-tournament"));
     }
 
@@ -285,7 +304,9 @@ public class TournamentManager {
             if (p != null) {
                 teleportBack(p, id);
                 p.setGameMode(GameMode.SURVIVAL);
-                clearInventory(p);
+                restorePlayerState(p);
+            } else {
+                // Игрок оффлайн — его данные уже в файле, он восстановится при входе
             }
         }
         states.clear();
@@ -302,7 +323,7 @@ public class TournamentManager {
             if (p != null) {
                 teleportBack(p, id);
                 p.setGameMode(GameMode.SURVIVAL);
-                clearInventory(p);
+                restorePlayerState(p);
             }
         }
         states.clear();
