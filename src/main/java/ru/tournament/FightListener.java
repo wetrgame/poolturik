@@ -55,8 +55,17 @@ public class FightListener implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
+        Player p = e.getPlayer();
+
+        // Если игрок вернулся и у него есть сохранённые данные (из файла) —
+        // и он не в турнире, восстанавливаем
+        if (!manager.isInTournament(p)) {
+            manager.restorePlayerState(p);
+        }
+
+        // Боссбар набора, если идёт набор
         if (manager.getPhase() == Phase.RECRUITING && manager.getBossBarTask() != null) {
-            manager.getBossBarTask().addPlayer(e.getPlayer());
+            manager.getBossBarTask().addPlayer(p);
         }
     }
 }
