@@ -24,6 +24,7 @@ public class FightListener implements Listener {
 
         e.setDeathMessage(null);
         e.setKeepInventory(true);
+        e.getDrops().clear();   // <-- убираем выпадение вещей
 
         manager.handleFightEnd(victim.getUniqueId(), true);
 
@@ -57,13 +58,10 @@ public class FightListener implements Listener {
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
 
-        // Если игрок вернулся и у него есть сохранённые данные (из файла) —
-        // и он не в турнире, восстанавливаем
         if (!manager.isInTournament(p)) {
             manager.restorePlayerState(p);
         }
 
-        // Боссбар набора, если идёт набор
         if (manager.getPhase() == Phase.RECRUITING && manager.getBossBarTask() != null) {
             manager.getBossBarTask().addPlayer(p);
         }
